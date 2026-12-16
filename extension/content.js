@@ -102,7 +102,7 @@
     titleWrap.className = 'jiten-tmw-title-wrap';
     const title = document.createElement('span');
     title.className = 'jiten-tmw-title';
-    title.textContent = 'TMW v2 Coverage (ocveg2.gz)';
+    title.textContent = 'TMW v2 Coverage';
     const sub = document.createElement('span');
     sub.className = 'jiten-tmw-subtitle';
     sub.textContent = `${formatInt(coverage.coveredUniqueWords)} / ${formatInt(coverage.totalUniqueWords)} unique words`;
@@ -185,26 +185,32 @@
     }
 
     if (coverage.topUncoveredWords && coverage.topUncoveredWords.length > 0) {
+      const visibleWords = coverage.topUncoveredWords.slice(0, 30);
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
       toggleBtn.className = 'jiten-tmw-toggle-btn';
-      toggleBtn.textContent = `Show top uncovered words (${coverage.topUncoveredWords.length})`;
+      toggleBtn.textContent = `Show top uncovered words (${visibleWords.length})`;
 
       const listWrap = document.createElement('div');
       listWrap.className = 'jiten-tmw-uncovered-list';
       listWrap.hidden = true;
 
-      for (const word of coverage.topUncoveredWords.slice(0, 15)) {
+      for (const word of visibleWords) {
         const row = document.createElement('div');
         row.className = 'jiten-tmw-uncovered-row';
         const left = document.createElement('div');
         left.className = 'jiten-tmw-uncovered-word';
-        left.textContent = word.reading
+        const wordText = word.reading && word.reading !== word.display
           ? `${word.display} (${word.reading})`
           : word.display;
+        left.textContent = wordText;
+        left.title = wordText;
+
         const mid = document.createElement('div');
         mid.className = 'jiten-tmw-uncovered-meaning';
         mid.textContent = word.meaning || '—';
+        if (word.meaning) mid.title = word.meaning;
+
         const right = document.createElement('div');
         right.className = 'jiten-tmw-uncovered-meta';
         right.textContent = `${word.tmwTier} · ${formatInt(word.occurrences)}×`;
@@ -217,7 +223,7 @@
       toggleBtn.addEventListener('click', () => {
         listWrap.hidden = !listWrap.hidden;
         toggleBtn.textContent = listWrap.hidden
-          ? `Show top uncovered words (${coverage.topUncoveredWords.length})`
+          ? `Show top uncovered words (${visibleWords.length})`
           : 'Hide top uncovered words';
       });
 

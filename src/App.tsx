@@ -87,8 +87,7 @@ export default function App() {
               TMW v2 Vocabulary Coverage for Jiten Media Pages
             </h1>
             <p className="text-sm text-slate-600 mt-2 leading-relaxed">
-              Calculates weighted and unique word coverage against the 243,795-entry{' '}
-              <span className="font-mono text-xs text-slate-800">ocveg2.gz</span>{' '}
+              Calculates weighted and unique word coverage against the 243,795-entry TMW v2
               frequency dictionary directly inside jiten.moe media catalog cards and detail views.
             </p>
           </div>

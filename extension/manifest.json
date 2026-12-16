@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Jiten TMW v2 Coverage",
   "version": "1.0.0",
-  "description": "Displays vocabulary coverage from TMW v2 (ocveg2.gz) directly on jiten.moe media catalog and detail pages.",
+  "description": "Displays vocabulary coverage from TMW v2 directly on jiten.moe media catalog and detail pages.",
   "permissions": [
     "storage",
     "unlimitedStorage"

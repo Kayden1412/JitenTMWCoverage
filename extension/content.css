@@ -1,4 +1,9 @@
 .jiten-tmw-panel {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow: hidden;
   margin-top: 14px;
   padding: 14px 16px;
   border-radius: 8px;
@@ -171,24 +176,39 @@ html.dark .jiten-tmw-select option {
 
 .jiten-tmw-uncovered-list {
   margin-top: 8px;
+  width: 100%;
+  max-width: 100%;
+  max-height: 280px;
+  overflow-y: auto;
+  overflow-x: hidden;
   border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.jiten-tmw-uncovered-list[hidden] {
+  display: none;
 }
 
 .jiten-tmw-uncovered-row {
   display: grid;
-  grid-template-columns: minmax(110px, 1.1fr) minmax(120px, 1.6fr) auto;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) auto;
   gap: 10px;
-  padding: 5px 0;
+  padding: 6px 4px 6px 0;
   border-bottom: 1px solid rgba(148, 163, 184, 0.12);
   font-size: 12px;
   align-items: center;
+  min-width: 0;
 }
 
 .jiten-tmw-uncovered-word {
   font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .jiten-tmw-uncovered-meaning {
+  min-width: 0;
   opacity: 0.78;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -200,6 +220,18 @@ html.dark .jiten-tmw-select option {
   opacity: 0.75;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
+  .jiten-tmw-uncovered-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 8px;
+  }
+
+  .jiten-tmw-uncovered-meaning {
+    grid-column: 1 / -1;
+  }
 }
 
 .jiten-tmw-card-box {

@@ -275,7 +275,7 @@ export function CoverageWorkspace() {
       </aside>
 
       {/* Right Column: Simulated Jiten Media Page + Injected TMW v2 Overlay */}
-      <section className="lg:col-span-8 space-y-6">
+      <section className="lg:col-span-8 min-w-0 space-y-6">
         {!selectedDeck ? (
           <div className="bg-white border border-slate-200 rounded-lg p-10 text-center text-sm text-slate-500">
             Select a media deck from the catalog to compute its TMW v2 coverage.
@@ -367,7 +367,7 @@ export function CoverageWorkspace() {
                     Injected TMW v2 Coverage Overlay
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Matched against 243,795 entries from ocveg2.gz
+                    Matched against 243,795 entries in the TMW v2 dictionary
                   </p>
                 </div>
 
@@ -525,38 +525,50 @@ export function CoverageWorkspace() {
                         No uncovered words found for this target tier.
                       </p>
                     ) : (
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left border-collapse">
+                      <div className="overflow-x-auto max-w-full">
+                        <table className="w-full text-left border-collapse table-fixed">
                           <thead>
                             <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                              <th className="py-2 pr-4">Term</th>
+                              <th className="py-2 pr-4 w-44">Term</th>
                               <th className="py-2 pr-4">Meaning</th>
-                              <th className="py-2 pr-4">TMW Rank</th>
-                              <th className="py-2 text-right">Occurrences</th>
+                              <th className="py-2 pr-4 w-36">TMW Rank</th>
+                              <th className="py-2 text-right w-24">Occurrences</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100 text-xs">
-                            {coverage.topUncoveredWords.slice(0, 14).map((w) => (
-                              <tr key={w.wordId} className="hover:bg-slate-50">
-                                <td className="py-2 pr-4 font-semibold text-slate-900 whitespace-nowrap">
-                                  {w.display}
-                                  {w.reading && w.reading !== w.display && (
-                                    <span className="ml-1.5 font-normal text-slate-500">
-                                      ({w.reading})
-                                    </span>
-                                  )}
-                                </td>
-                                <td className="py-2 pr-4 text-slate-600 max-w-xs truncate">
-                                  {w.meaning || '—'}
-                                </td>
-                                <td className="py-2 pr-4 text-slate-600 whitespace-nowrap">
-                                  {w.tmwRankLabel}
-                                </td>
-                                <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                                  {w.occurrences.toLocaleString()}
-                                </td>
-                              </tr>
-                            ))}
+                            {coverage.topUncoveredWords.slice(0, 14).map((w) => {
+                              const fullTerm =
+                                w.reading && w.reading !== w.display
+                                  ? `${w.display} (${w.reading})`
+                                  : w.display;
+                              return (
+                                <tr key={w.wordId} className="hover:bg-slate-50">
+                                  <td
+                                    className="py-2 pr-4 font-semibold text-slate-900 truncate"
+                                    title={fullTerm}
+                                  >
+                                    {w.display}
+                                    {w.reading && w.reading !== w.display && (
+                                      <span className="ml-1.5 font-normal text-slate-500">
+                                        ({w.reading})
+                                      </span>
+                                    )}
+                                  </td>
+                                  <td
+                                    className="py-2 pr-4 text-slate-600 truncate"
+                                    title={w.meaning || undefined}
+                                  >
+                                    {w.meaning || '—'}
+                                  </td>
+                                  <td className="py-2 pr-4 text-slate-600 truncate">
+                                    {w.tmwRankLabel}
+                                  </td>
+                                  <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                                    {w.occurrences.toLocaleString()}
+                                  </td>
+                                </tr>
+                              );
+                            })}
                           </tbody>
                         </table>
                       </div>

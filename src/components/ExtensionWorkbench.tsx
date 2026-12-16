@@ -55,7 +55,7 @@ export function ExtensionWorkbench() {
               Install the Manifest V3 Browser Extension
             </h2>
             <p className="text-sm text-slate-600 mt-1">
-              Runs directly on jiten.moe media catalog and detail pages with IndexedDB caching for ocveg2.gz.
+              Runs directly on jiten.moe media catalog and detail pages with IndexedDB caching for the TMW v2 dictionary.
             </p>
           </div>
           <a
@@ -101,7 +101,7 @@ export function ExtensionWorkbench() {
               Automatic coverage overlay
             </h3>
             <p className="text-xs text-slate-600 mt-1.5 leading-relaxed">
-              Open any Jiten media list or detail page. The extension downloads ocveg2.gz once, caches all 243,795 entries locally, and renders coverage bars inline.
+              Open any Jiten media list or detail page. The extension downloads the TMW v2 dictionary once, caches all 243,795 entries locally, and renders coverage bars inline.
             </p>
           </div>
         </div>

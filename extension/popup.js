@@ -63,7 +63,7 @@ showTierBreakdownEl.addEventListener('change', persistSettings);
 
 refreshDictBtn.addEventListener('click', async () => {
   refreshDictBtn.disabled = true;
-  feedbackEl.textContent = 'Downloading ocveg2.gz...';
+  feedbackEl.textContent = 'Downloading dictionary...';
   try {
     const res = await sendMessage({ type: 'REFRESH_DICT' });
     feedbackEl.textContent = `Reloaded ${res.entryCount.toLocaleString()} entries.`;

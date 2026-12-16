@@ -80,12 +80,12 @@ export function DictionaryExplorer() {
         <div className="flex flex-col md:flex-row md:items-baseline justify-between gap-2 pb-5 border-b border-slate-200">
           <div>
             <h2 className="text-lg font-bold text-slate-900">
-              TMW v2 Frequency Dictionary (ocveg2.gz)
+              TMW v2 Frequency Dictionary
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               {meta
                 ? meta.metadata.description
-                : 'Binary TMWF archive decoded in real time from files.catbox.moe/ocveg2.gz'}
+                : 'TMW v2 frequency dictionary decoded in real time'}
             </p>
           </div>
           {meta && (
