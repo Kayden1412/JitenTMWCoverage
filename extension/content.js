@@ -193,17 +193,22 @@
       container.appendChild(grid);
     }
 
-    if (coverage.topUncoveredWords && coverage.topUncoveredWords.length > 0) {
-      const availableRanks = [];
-      for (let i = coverage.targetTierIndex + 1; i < TMW_TIERS.length; i++) {
-        availableRanks.push(TMW_TIERS[i]);
+    if (coverage.wordList && coverage.wordList.length > 0) {
+      const availableRanks = [...TMW_TIERS, 'Unranked'];
+      const rankCounts = new Map();
+      for (let i = 0; i < coverage.wordList.length; i++) {
+        const tierName = coverage.wordList[i].tmwTier;
+        rankCounts.set(tierName, (rankCounts.get(tierName) || 0) + 1);
       }
-      availableRanks.push('Unranked');
 
       const tierColorMap = new Map(
         coverage.tierBreakdown.map((t) => [t.tier, t.color]),
       );
       const selectedRanks = new Set();
+      let statusFilter = 'all'; // 'all' | 'uncovered' | 'covered'
+      let searchQuery = '';
+      let currentPage = 0;
+      const PAGE_SIZE = 50;
 
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
@@ -213,25 +218,69 @@
       wrap.className = 'jiten-tmw-uncovered-wrap';
       wrap.hidden = true;
 
+      const toolbar = document.createElement('div');
+      toolbar.className = 'jiten-tmw-wordlist-toolbar';
+
+      const searchInput = document.createElement('input');
+      searchInput.type = 'search';
+      searchInput.className = 'jiten-tmw-wordlist-search';
+      searchInput.placeholder = 'Search word, reading, or meaning...';
+
+      const statusTabs = document.createElement('div');
+      statusTabs.className = 'jiten-tmw-status-tabs';
+
       const filterBar = document.createElement('div');
       filterBar.className = 'jiten-tmw-rank-filters';
 
       const listWrap = document.createElement('div');
       listWrap.className = 'jiten-tmw-uncovered-list';
 
+      const paginationBar = document.createElement('div');
+      paginationBar.className = 'jiten-tmw-pagination';
+
       function getFilteredWords() {
-        const filtered =
-          selectedRanks.size === 0
-            ? coverage.topUncoveredWords
-            : coverage.topUncoveredWords.filter((w) => selectedRanks.has(w.tmwTier));
-        return filtered.slice(0, 30);
+        const q = searchQuery.trim().toLowerCase();
+        return coverage.wordList.filter((w) => {
+          if (statusFilter === 'uncovered' && w.covered) return false;
+          if (statusFilter === 'covered' && !w.covered) return false;
+          if (selectedRanks.size > 0 && !selectedRanks.has(w.tmwTier)) return false;
+          if (q) {
+            const hay = `${w.display} ${w.reading} ${w.meaning}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
       }
 
-      function updateToggleText() {
-        const count = getFilteredWords().length;
+      function updateToggleText(filteredLen) {
+        const count =
+          typeof filteredLen === 'number' ? filteredLen : getFilteredWords().length;
         toggleBtn.textContent = wrap.hidden
-          ? `Show top uncovered words (${count})`
-          : `Hide top uncovered words (${count})`;
+          ? `Show word list (${formatInt(count)})`
+          : `Hide word list (${formatInt(count)})`;
+      }
+
+      function renderStatusTabs() {
+        statusTabs.innerHTML = '';
+        const options = [
+          { key: 'all', label: 'All' },
+          { key: 'uncovered', label: 'Uncovered' },
+          { key: 'covered', label: 'Covered' },
+        ];
+        for (const opt of options) {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'jiten-tmw-status-tab';
+          btn.setAttribute('aria-pressed', String(statusFilter === opt.key));
+          btn.textContent = opt.label;
+          btn.addEventListener('click', () => {
+            statusFilter = opt.key;
+            currentPage = 0;
+            renderStatusTabs();
+            renderWordRows();
+          });
+          statusTabs.appendChild(btn);
+        }
       }
 
       function renderFilterBar() {
@@ -244,17 +293,15 @@
         allBtn.textContent = 'All ranks';
         allBtn.addEventListener('click', () => {
           selectedRanks.clear();
+          currentPage = 0;
           renderFilterBar();
           renderWordRows();
-          updateToggleText();
         });
         filterBar.appendChild(allBtn);
 
         for (const rankName of availableRanks) {
-          const hasAny = coverage.topUncoveredWords.some(
-            (w) => w.tmwTier === rankName,
-          );
-          if (!hasAny) continue;
+          const count = rankCounts.get(rankName) || 0;
+          if (count === 0) continue;
 
           const btn = document.createElement('button');
           btn.type = 'button';
@@ -267,7 +314,7 @@
           btn.appendChild(sw);
 
           const txt = document.createElement('span');
-          txt.textContent = rankName;
+          txt.textContent = `${rankName} (${formatInt(count)})`;
           btn.appendChild(txt);
 
           btn.addEventListener('click', () => {
@@ -276,9 +323,9 @@
             } else {
               selectedRanks.add(rankName);
             }
+            currentPage = 0;
             renderFilterBar();
             renderWordRows();
-            updateToggleText();
           });
           filterBar.appendChild(btn);
         }
@@ -286,17 +333,26 @@
 
       function renderWordRows() {
         listWrap.innerHTML = '';
-        const visibleWords = getFilteredWords();
+        paginationBar.innerHTML = '';
 
-        if (visibleWords.length === 0) {
+        const filtered = getFilteredWords();
+        updateToggleText(filtered.length);
+
+        if (filtered.length === 0) {
           const empty = document.createElement('div');
           empty.className = 'jiten-tmw-uncovered-empty';
-          empty.textContent = 'No uncovered words match the selected ranks.';
+          empty.textContent = 'No words match the active filters.';
           listWrap.appendChild(empty);
           return;
         }
 
-        for (const word of visibleWords) {
+        const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+        if (currentPage >= totalPages) currentPage = totalPages - 1;
+        const start = currentPage * PAGE_SIZE;
+        const end = Math.min(filtered.length, start + PAGE_SIZE);
+        const pageItems = filtered.slice(start, end);
+
+        for (const word of pageItems) {
           const row = document.createElement('div');
           row.className = 'jiten-tmw-uncovered-row';
           const left = document.createElement('div');
@@ -315,25 +371,69 @@
 
           const right = document.createElement('div');
           right.className = 'jiten-tmw-uncovered-meta';
-          right.textContent = `${word.tmwTier} · ${formatInt(word.occurrences)}×`;
+          right.textContent = `${word.tmwTier} · ${word.covered ? 'Covered' : 'Uncovered'} · ${formatInt(word.occurrences)}×`;
           row.appendChild(left);
           row.appendChild(mid);
           row.appendChild(right);
           listWrap.appendChild(row);
         }
+
+        const info = document.createElement('span');
+        info.textContent = `Showing ${formatInt(start + 1)}–${formatInt(end)} of ${formatInt(filtered.length)} words`;
+
+        const pageBtns = document.createElement('div');
+        pageBtns.className = 'jiten-tmw-page-btns';
+
+        const prevBtn = document.createElement('button');
+        prevBtn.type = 'button';
+        prevBtn.className = 'jiten-tmw-page-btn';
+        prevBtn.textContent = 'Prev';
+        prevBtn.disabled = currentPage === 0;
+        prevBtn.addEventListener('click', () => {
+          currentPage = Math.max(0, currentPage - 1);
+          renderWordRows();
+          listWrap.scrollTop = 0;
+        });
+
+        const nextBtn = document.createElement('button');
+        nextBtn.type = 'button';
+        nextBtn.className = 'jiten-tmw-page-btn';
+        nextBtn.textContent = 'Next';
+        nextBtn.disabled = currentPage >= totalPages - 1;
+        nextBtn.addEventListener('click', () => {
+          currentPage = Math.min(totalPages - 1, currentPage + 1);
+          renderWordRows();
+          listWrap.scrollTop = 0;
+        });
+
+        pageBtns.appendChild(prevBtn);
+        pageBtns.appendChild(nextBtn);
+        paginationBar.appendChild(info);
+        paginationBar.appendChild(pageBtns);
       }
 
+      searchInput.addEventListener('input', () => {
+        searchQuery = searchInput.value;
+        currentPage = 0;
+        renderWordRows();
+      });
+
+      toolbar.appendChild(searchInput);
+      toolbar.appendChild(statusTabs);
+
+      renderStatusTabs();
       renderFilterBar();
       renderWordRows();
-      updateToggleText();
 
       toggleBtn.addEventListener('click', () => {
         wrap.hidden = !wrap.hidden;
         updateToggleText();
       });
 
+      wrap.appendChild(toolbar);
       wrap.appendChild(filterBar);
       wrap.appendChild(listWrap);
+      wrap.appendChild(paginationBar);
       container.appendChild(toggleBtn);
       container.appendChild(wrap);
     }

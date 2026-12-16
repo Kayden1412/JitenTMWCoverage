@@ -196,13 +196,21 @@ function computeDeckCoverageWithIndex(index, deckId, words, targetTier) {
   let unrankedUnique = 0;
   let unrankedOccurrences = 0;
 
-  const uncoveredCandidates = [];
+  const wordList = [];
 
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const occ = Math.max(0, Number(w.occurrences) || 0);
     totalUniqueWords += 1;
     totalOccurrences += occ;
+
+    const display = stripFurigana(w.mainReading && w.mainReading.text);
+    const kanaAlt =
+      (w.alternativeReadings || []).find((a) => a.readingType !== 0)?.text || '';
+    const meaning =
+      w.definitions && w.definitions[0] && w.definitions[0].meanings
+        ? w.definitions[0].meanings.slice(0, 3).join('; ')
+        : '';
 
     const match = matchJitenWordWithIndex(index, w);
     if (match) {
@@ -211,65 +219,46 @@ function computeDeckCoverageWithIndex(index, deckId, words, targetTier) {
       tierUnique[match.tierIndex] += 1;
       tierOcc[match.tierIndex] += occ;
 
-      if (match.tierIndex <= targetTierIndex) {
+      const covered = match.tierIndex <= targetTierIndex;
+      if (covered) {
         coveredUniqueWords += 1;
         coveredOccurrences += occ;
       } else {
         higherRankUnique += 1;
         higherRankOccurrences += occ;
-        const display = stripFurigana(w.mainReading && w.mainReading.text);
-        const kanaAlt =
-          (w.alternativeReadings || []).find((a) => a.readingType !== 0)?.text || '';
-        const meaning =
-          (w.definitions && w.definitions[0] && w.definitions[0].meanings
-            ? w.definitions[0].meanings.slice(0, 3).join('; ')
-            : '');
-        uncoveredCandidates.push({
-          wordId: w.wordId,
-          display,
-          reading: stripFurigana(kanaAlt),
-          occurrences: occ,
-          meaning,
-          tmwTier: TMW_TIERS[match.tierIndex],
-          tmwRankLabel: match.rankLabel,
-          tmwFrequency: match.freq,
-        });
       }
+
+      wordList.push({
+        wordId: w.wordId,
+        display,
+        reading: stripFurigana(kanaAlt),
+        occurrences: occ,
+        meaning,
+        tmwTier: TMW_TIERS[match.tierIndex],
+        tierIndex: match.tierIndex,
+        tmwRankLabel: match.rankLabel,
+        tmwFrequency: match.freq,
+        covered,
+      });
     } else {
       unrankedUnique += 1;
       unrankedOccurrences += occ;
-      const display = stripFurigana(w.mainReading && w.mainReading.text);
-      const kanaAlt =
-        (w.alternativeReadings || []).find((a) => a.readingType !== 0)?.text || '';
-      const meaning =
-        (w.definitions && w.definitions[0] && w.definitions[0].meanings
-          ? w.definitions[0].meanings.slice(0, 3).join('; ')
-          : '');
-      uncoveredCandidates.push({
+      wordList.push({
         wordId: w.wordId,
         display,
         reading: stripFurigana(kanaAlt),
         occurrences: occ,
         meaning,
         tmwTier: 'Unranked',
+        tierIndex: -1,
         tmwRankLabel: 'Not in TMW v2',
         tmwFrequency: null,
+        covered: false,
       });
     }
   }
 
-  uncoveredCandidates.sort((a, b) => b.occurrences - a.occurrences);
-
-  const perRankCounts = new Map();
-  const balancedUncovered = [];
-  for (let i = 0; i < uncoveredCandidates.length; i++) {
-    const item = uncoveredCandidates[i];
-    const count = perRankCounts.get(item.tmwTier) || 0;
-    if (count < 25) {
-      perRankCounts.set(item.tmwTier, count + 1);
-      balancedUncovered.push(item);
-    }
-  }
+  wordList.sort((a, b) => b.occurrences - a.occurrences);
 
   const tierBreakdown = TMW_TIERS.map((tier, idx) => ({
     tier,
@@ -302,7 +291,7 @@ function computeDeckCoverageWithIndex(index, deckId, words, targetTier) {
       unrankedUnique,
       unrankedOccurrences,
     },
-    topUncoveredWords: balancedUncovered,
+    wordList,
     computedAt: new Date().toISOString(),
   };
 }

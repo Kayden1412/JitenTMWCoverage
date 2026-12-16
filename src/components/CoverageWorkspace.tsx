@@ -61,7 +61,10 @@ export function CoverageWorkspace() {
 
   const [selectedDeck, setSelectedDeck] = useState<JitenDeckSummary | null>(null);
   const [targetTier, setTargetTier] = useState<TmwTier>('Major');
-  const [selectedUncoveredRanks, setSelectedUncoveredRanks] = useState<string[]>([]);
+  const [selectedRanks, setSelectedRanks] = useState<string[]>([]);
+  const [wordStatusFilter, setWordStatusFilter] = useState<'all' | 'uncovered' | 'covered'>('all');
+  const [wordSearch, setWordSearch] = useState('');
+  const [wordPage, setWordPage] = useState(0);
   const [coverage, setCoverage] = useState<DeckCoverageResult | null>(null);
   const [coverageLoading, setCoverageLoading] = useState(false);
   const [coverageError, setCoverageError] = useState<string | null>(null);
@@ -110,7 +113,8 @@ export function CoverageWorkspace() {
     async function loadCoverage() {
       setCoverageLoading(true);
       setCoverageError(null);
-      setSelectedUncoveredRanks([]);
+      setSelectedRanks([]);
+      setWordPage(0);
       try {
         const res = await fetch(
           `/api/jiten/deck/${deckId}/coverage?targetTier=${encodeURIComponent(targetTier)}`,
@@ -511,137 +515,244 @@ export function CoverageWorkspace() {
                     </div>
                   </div>
 
-                  {/* Top Uncovered Words Table */}
+                  {/* Media Word List Table */}
                   <div className="pt-5 border-t border-slate-200">
                     <div className="flex flex-wrap items-baseline justify-between gap-4 mb-3">
                       <h4 className="text-sm font-semibold text-slate-900">
-                        Top Uncovered Words Above {coverage.targetTier}
+                        Word List ({coverage.wordList.length.toLocaleString()} words)
                       </h4>
                       <span className="text-xs text-slate-500 font-mono tabular-nums">
+                        {coverage.coveredUniqueWords.toLocaleString()} covered ·{' '}
                         {coverage.uncoveredBreakdown.higherRankUnique.toLocaleString()} higher rank ·{' '}
                         {coverage.uncoveredBreakdown.unrankedUnique.toLocaleString()} unranked
                       </span>
                     </div>
 
-                    {coverage.topUncoveredWords.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 mb-3">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedUncoveredRanks([])}
-                          aria-pressed={selectedUncoveredRanks.length === 0}
-                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                            selectedUncoveredRanks.length === 0
-                              ? 'bg-blue-50 border-blue-600 text-blue-700'
-                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
-                          }`}
-                        >
-                          All ranks
-                        </button>
-                        {[
-                          ...coverage.tierBreakdown
-                            .filter((_, idx) => idx > coverage.targetTierIndex)
-                            .map((t) => ({ name: t.tier as string, color: t.color })),
-                          { name: 'Unranked', color: '#64748b' },
-                        ]
-                          .filter((r) =>
-                            coverage.topUncoveredWords.some((w) => w.tmwTier === r.name),
-                          )
-                          .map((r) => {
-                            const active = selectedUncoveredRanks.includes(r.name);
-                            return (
+                    {coverage.wordList.length > 0 && (
+                      <div className="space-y-2.5 mb-3">
+                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                          <div className="relative flex-1 max-w-sm">
+                            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                            <input
+                              type="text"
+                              value={wordSearch}
+                              onChange={(e) => {
+                                setWordSearch(e.target.value);
+                                setWordPage(0);
+                              }}
+                              placeholder="Filter words by term, reading, or meaning..."
+                              className="w-full pl-8 pr-3 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
+                            />
+                          </div>
+
+                          <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-md self-start sm:self-auto">
+                            {(['all', 'uncovered', 'covered'] as const).map((status) => (
                               <button
-                                key={r.name}
+                                key={status}
                                 type="button"
-                                aria-pressed={active}
-                                onClick={() =>
-                                  setSelectedUncoveredRanks((prev) =>
-                                    prev.includes(r.name)
-                                      ? prev.filter((item) => item !== r.name)
-                                      : [...prev, r.name],
-                                  )
-                                }
-                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                                  active
-                                    ? 'bg-blue-50 border-blue-600 text-blue-700'
-                                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                onClick={() => {
+                                  setWordStatusFilter(status);
+                                  setWordPage(0);
+                                }}
+                                className={`px-2.5 py-1 text-xs font-medium rounded capitalize transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                  wordStatusFilter === status
+                                    ? 'bg-white text-slate-900 shadow-xs'
+                                    : 'text-slate-600 hover:text-slate-900'
                                 }`}
                               >
-                                <span
-                                  className="w-2 h-2 rounded-xs shrink-0"
-                                  style={{ backgroundColor: r.color }}
-                                />
-                                <span>{r.name}</span>
+                                {status}
                               </button>
-                            );
-                          })}
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedRanks([]);
+                              setWordPage(0);
+                            }}
+                            aria-pressed={selectedRanks.length === 0}
+                            className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                              selectedRanks.length === 0
+                                ? 'bg-blue-50 border-blue-600 text-blue-700'
+                                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                            }`}
+                          >
+                            All ranks
+                          </button>
+                          {[
+                            ...coverage.tierBreakdown.map((t) => ({
+                              name: t.tier as string,
+                              color: t.color,
+                              count: t.uniqueCount,
+                            })),
+                            {
+                              name: 'Unranked',
+                              color: '#64748b',
+                              count: coverage.uncoveredBreakdown.unrankedUnique,
+                            },
+                          ]
+                            .filter((r) => r.count > 0)
+                            .map((r) => {
+                              const active = selectedRanks.includes(r.name);
+                              return (
+                                <button
+                                  key={r.name}
+                                  type="button"
+                                  aria-pressed={active}
+                                  onClick={() => {
+                                    setSelectedRanks((prev) =>
+                                      prev.includes(r.name)
+                                        ? prev.filter((item) => item !== r.name)
+                                        : [...prev, r.name],
+                                    );
+                                    setWordPage(0);
+                                  }}
+                                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                    active
+                                      ? 'bg-blue-50 border-blue-600 text-blue-700'
+                                      : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                  }`}
+                                >
+                                  <span
+                                    className="w-2 h-2 rounded-xs shrink-0"
+                                    style={{ backgroundColor: r.color }}
+                                  />
+                                  <span>
+                                    {r.name} ({r.count.toLocaleString()})
+                                  </span>
+                                </button>
+                              );
+                            })}
+                        </div>
                       </div>
                     )}
 
                     {(() => {
-                      const filteredWords = (
-                        selectedUncoveredRanks.length === 0
-                          ? coverage.topUncoveredWords
-                          : coverage.topUncoveredWords.filter((w) =>
-                              selectedUncoveredRanks.includes(w.tmwTier),
-                            )
-                      ).slice(0, 25);
+                      const q = wordSearch.trim().toLowerCase();
+                      const filteredWords = coverage.wordList.filter((w) => {
+                        if (wordStatusFilter === 'uncovered' && w.covered) return false;
+                        if (wordStatusFilter === 'covered' && !w.covered) return false;
+                        if (
+                          selectedRanks.length > 0 &&
+                          !selectedRanks.includes(w.tmwTier)
+                        ) {
+                          return false;
+                        }
+                        if (q) {
+                          const hay = `${w.display} ${w.reading} ${w.meaning}`.toLowerCase();
+                          if (!hay.includes(q)) return false;
+                        }
+                        return true;
+                      });
 
                       if (filteredWords.length === 0) {
                         return (
                           <p className="text-xs text-slate-500 py-4">
-                            No uncovered words match the selected ranks.
+                            No words match the active filters.
                           </p>
                         );
                       }
 
+                      const pageSize = 50;
+                      const totalPages = Math.max(
+                        1,
+                        Math.ceil(filteredWords.length / pageSize),
+                      );
+                      const safePage = Math.min(wordPage, totalPages - 1);
+                      const start = safePage * pageSize;
+                      const end = Math.min(filteredWords.length, start + pageSize);
+                      const pageItems = filteredWords.slice(start, end);
+
                       return (
-                        <div className="overflow-x-auto max-w-full border border-slate-200 rounded-md">
-                          <table className="w-full text-left border-collapse table-fixed">
-                            <thead>
-                              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
-                                <th className="py-2.5 pl-4 pr-3 w-48">Term</th>
-                                <th className="py-2.5 px-3">Meaning</th>
-                                <th className="py-2.5 px-3 w-36">TMW Rank</th>
-                                <th className="py-2.5 pl-3 pr-4 text-right w-28">Occurrences</th>
-                              </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 text-xs">
-                              {filteredWords.map((w) => {
-                                const fullTerm =
-                                  w.reading && w.reading !== w.display
-                                    ? `${w.display} (${w.reading})`
-                                    : w.display;
-                                return (
-                                  <tr key={w.wordId} className="hover:bg-slate-50">
-                                    <td
-                                      className="py-2 pl-4 pr-3 font-semibold text-slate-900 truncate"
-                                      title={fullTerm}
-                                    >
-                                      {w.display}
-                                      {w.reading && w.reading !== w.display && (
-                                        <span className="ml-1.5 font-normal text-slate-500">
-                                          ({w.reading})
-                                        </span>
-                                      )}
-                                    </td>
-                                    <td
-                                      className="py-2 px-3 text-slate-600 truncate"
-                                      title={w.meaning || undefined}
-                                    >
-                                      {w.meaning || '—'}
-                                    </td>
-                                    <td className="py-2 px-3 text-slate-600 truncate">
-                                      {w.tmwRankLabel}
-                                    </td>
-                                    <td className="py-2 pl-3 pr-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                                      {w.occurrences.toLocaleString()}
-                                    </td>
-                                  </tr>
-                                );
-                              })}
-                            </tbody>
-                          </table>
-                        </div>
+                        <>
+                          <div className="overflow-x-auto max-w-full border border-slate-200 rounded-md">
+                            <table className="w-full text-left border-collapse table-fixed">
+                              <thead>
+                                <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                                  <th className="py-2.5 pl-4 pr-3 w-48">Term</th>
+                                  <th className="py-2.5 px-3">Meaning</th>
+                                  <th className="py-2.5 px-3 w-36">TMW Rank</th>
+                                  <th className="py-2.5 px-3 w-24">Status</th>
+                                  <th className="py-2.5 pl-3 pr-4 text-right w-28">
+                                    Occurrences
+                                  </th>
+                                </tr>
+                              </thead>
+                              <tbody className="divide-y divide-slate-100 text-xs">
+                                {pageItems.map((w) => {
+                                  const fullTerm =
+                                    w.reading && w.reading !== w.display
+                                      ? `${w.display} (${w.reading})`
+                                      : w.display;
+                                  return (
+                                    <tr key={w.wordId} className="hover:bg-slate-50">
+                                      <td
+                                        className="py-2 pl-4 pr-3 font-semibold text-slate-900 truncate"
+                                        title={fullTerm}
+                                      >
+                                        {w.display}
+                                        {w.reading && w.reading !== w.display && (
+                                          <span className="ml-1.5 font-normal text-slate-500">
+                                            ({w.reading})
+                                          </span>
+                                        )}
+                                      </td>
+                                      <td
+                                        className="py-2 px-3 text-slate-600 truncate"
+                                        title={w.meaning || undefined}
+                                      >
+                                        {w.meaning || '—'}
+                                      </td>
+                                      <td className="py-2 px-3 text-slate-600 truncate">
+                                        {w.tmwRankLabel}
+                                      </td>
+                                      <td
+                                        className={`py-2 px-3 whitespace-nowrap font-medium ${
+                                          w.covered ? 'text-green-700' : 'text-slate-500'
+                                        }`}
+                                      >
+                                        {w.covered ? 'Covered' : 'Uncovered'}
+                                      </td>
+                                      <td className="py-2 pl-3 pr-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                                        {w.occurrences.toLocaleString()}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
+                              </tbody>
+                            </table>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-4 mt-3 text-xs text-slate-500 font-mono tabular-nums">
+                            <span>
+                              Showing {(start + 1).toLocaleString()}–{end.toLocaleString()} of{' '}
+                              {filteredWords.length.toLocaleString()} words
+                            </span>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                disabled={safePage === 0}
+                                onClick={() => setWordPage((p) => Math.max(0, p - 1))}
+                                className="px-3 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
+                              >
+                                Previous
+                              </button>
+                              <button
+                                type="button"
+                                disabled={safePage >= totalPages - 1}
+                                onClick={() =>
+                                  setWordPage((p) => Math.min(totalPages - 1, p + 1))
+                                }
+                                className="px-3 py-1 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded hover:bg-slate-50 disabled:opacity-45 cursor-pointer"
+                              >
+                                Next
+                              </button>
+                            </div>
+                          </div>
+                        </>
                       );
                     })()}
                   </div>

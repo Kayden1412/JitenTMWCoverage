@@ -236,24 +236,14 @@ function summarizeRawDeckWords(index, words) {
   }
 
   topWords.sort((a, b) => b.occurrences - a.occurrences);
-  const perTierCounts = new Map();
-  const balancedTopWords = [];
-  for (let i = 0; i < topWords.length; i++) {
-    const item = topWords[i];
-    const cnt = perTierCounts.get(item.tierIndex) || 0;
-    if (cnt < 25) {
-      perTierCounts.set(item.tierIndex, cnt + 1);
-      balancedTopWords.push(item);
-    }
-  }
 
   return {
-    v: 2,
+    v: 3,
     totalUniqueWords,
     totalOccurrences,
     tierUnique,
     tierOcc,
-    topWords: balancedTopWords,
+    words: topWords,
     savedAt: Date.now(),
   };
 }
@@ -298,19 +288,18 @@ function buildResultFromSummary(deckId, summary, targetTier) {
     color: TMW_TIER_COLORS[tier],
   }));
 
-  const topUncoveredWords = (summary.topWords || [])
-    .filter((w) => w.tierIndex === -1 || w.tierIndex > targetTierIndex)
-    .sort((a, b) => b.occurrences - a.occurrences)
-    .map((w) => ({
-      wordId: w.wordId,
-      display: w.display,
-      reading: w.reading,
-      occurrences: w.occurrences,
-      meaning: w.meaning,
-      tmwTier: w.tierIndex === -1 ? 'Unranked' : TMW_TIERS[w.tierIndex],
-      tmwRankLabel: w.rankLabel,
-      tmwFrequency: w.freq,
-    }));
+  const wordList = (summary.words || []).map((w) => ({
+    wordId: w.wordId,
+    display: w.display,
+    reading: w.reading,
+    occurrences: w.occurrences,
+    meaning: w.meaning,
+    tmwTier: w.tierIndex === -1 ? 'Unranked' : TMW_TIERS[w.tierIndex],
+    tierIndex: w.tierIndex,
+    tmwRankLabel: w.rankLabel,
+    tmwFrequency: w.freq,
+    covered: w.tierIndex !== -1 && w.tierIndex <= targetTierIndex,
+  }));
 
   return {
     deckId,
@@ -337,7 +326,7 @@ function buildResultFromSummary(deckId, summary, targetTier) {
       unrankedUnique,
       unrankedOccurrences,
     },
-    topUncoveredWords,
+    wordList,
     computedAt: new Date(summary.savedAt).toISOString(),
   };
 }
@@ -350,7 +339,7 @@ async function getDeckCoverage(deckId, targetTierOverride, forceRefresh = false)
     const cachedSummary = await idbGet('decks', String(deckId));
     if (
       cachedSummary &&
-      cachedSummary.v === 2 &&
+      cachedSummary.v === 3 &&
       Date.now() - cachedSummary.savedAt < DECK_TTL_MS
     ) {
       return buildResultFromSummary(deckId, cachedSummary, targetTier);

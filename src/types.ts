@@ -61,15 +61,17 @@ export interface TierBreakdownItem {
   color: string;
 }
 
-export interface UncoveredWordItem {
+export interface MediaWordItem {
   wordId: number;
   display: string;
   reading: string;
   occurrences: number;
   meaning: string;
   tmwTier: TmwTier | 'Unranked';
+  tierIndex: number;
   tmwRankLabel: string;
   tmwFrequency: number | null;
+  covered: boolean;
 }
 
 export interface DeckCoverageResult {
@@ -91,7 +93,7 @@ export interface DeckCoverageResult {
     unrankedUnique: number;
     unrankedOccurrences: number;
   };
-  topUncoveredWords: UncoveredWordItem[];
+  wordList: MediaWordItem[];
   computedAt: string;
 }
 

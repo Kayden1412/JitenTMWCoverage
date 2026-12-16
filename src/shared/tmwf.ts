@@ -87,15 +87,17 @@ export interface TierBreakdownItem {
   color: string;
 }
 
-export interface UncoveredWordItem {
+export interface MediaWordItem {
   wordId: number;
   display: string;
   reading: string;
   occurrences: number;
   meaning: string;
   tmwTier: TmwTier | 'Unranked';
+  tierIndex: number;
   tmwRankLabel: string;
   tmwFrequency: number | null;
+  covered: boolean;
 }
 
 export interface DeckCoverageResult {
@@ -117,7 +119,7 @@ export interface DeckCoverageResult {
     unrankedUnique: number;
     unrankedOccurrences: number;
   };
-  topUncoveredWords: UncoveredWordItem[];
+  wordList: MediaWordItem[];
   computedAt: string;
 }
 
@@ -334,13 +336,19 @@ export function computeDeckCoverage(
   let unrankedUnique = 0;
   let unrankedOccurrences = 0;
 
-  const uncoveredCandidates: UncoveredWordItem[] = [];
+  const wordList: MediaWordItem[] = [];
 
   for (let i = 0; i < words.length; i++) {
     const w = words[i];
     const occ = Math.max(0, Number(w.occurrences) || 0);
     totalUniqueWords += 1;
     totalOccurrences += occ;
+
+    const display = stripFurigana(w.mainReading?.text ?? '');
+    const kanaAlt =
+      w.alternativeReadings?.find((a) => a.readingType !== 0)?.text ?? '';
+    const meaning =
+      w.definitions?.[0]?.meanings?.slice(0, 3).join('; ') ?? '';
 
     const match = matchJitenWord(index, w);
     if (match) {
@@ -349,61 +357,46 @@ export function computeDeckCoverage(
       tierUnique[match.tierIndex] += 1;
       tierOcc[match.tierIndex] += occ;
 
-      if (match.tierIndex <= targetTierIndex) {
+      const covered = match.tierIndex <= targetTierIndex;
+      if (covered) {
         coveredUniqueWords += 1;
         coveredOccurrences += occ;
       } else {
         higherRankUnique += 1;
         higherRankOccurrences += occ;
-        const display = stripFurigana(w.mainReading?.text ?? '');
-        const kanaAlt =
-          w.alternativeReadings?.find((a) => a.readingType !== 0)?.text ?? '';
-        const meaning =
-          w.definitions?.[0]?.meanings?.slice(0, 3).join('; ') ?? '';
-        uncoveredCandidates.push({
-          wordId: w.wordId,
-          display,
-          reading: stripFurigana(kanaAlt),
-          occurrences: occ,
-          meaning,
-          tmwTier: TMW_TIERS[match.tierIndex],
-          tmwRankLabel: index.ranks[index.rankIds[match.entryIdx]] ?? '',
-          tmwFrequency: index.freqs[match.entryIdx] ?? null,
-        });
       }
+
+      wordList.push({
+        wordId: w.wordId,
+        display,
+        reading: stripFurigana(kanaAlt),
+        occurrences: occ,
+        meaning,
+        tmwTier: TMW_TIERS[match.tierIndex],
+        tierIndex: match.tierIndex,
+        tmwRankLabel: index.ranks[index.rankIds[match.entryIdx]] ?? '',
+        tmwFrequency: index.freqs[match.entryIdx] ?? null,
+        covered,
+      });
     } else {
       unrankedUnique += 1;
       unrankedOccurrences += occ;
-      const display = stripFurigana(w.mainReading?.text ?? '');
-      const kanaAlt =
-        w.alternativeReadings?.find((a) => a.readingType !== 0)?.text ?? '';
-      const meaning =
-        w.definitions?.[0]?.meanings?.slice(0, 3).join('; ') ?? '';
-      uncoveredCandidates.push({
+      wordList.push({
         wordId: w.wordId,
         display,
         reading: stripFurigana(kanaAlt),
         occurrences: occ,
         meaning,
         tmwTier: 'Unranked',
+        tierIndex: -1,
         tmwRankLabel: 'Not in TMW v2',
         tmwFrequency: null,
+        covered: false,
       });
     }
   }
 
-  uncoveredCandidates.sort((a, b) => b.occurrences - a.occurrences);
-
-  const perRankCounts = new Map<string, number>();
-  const balancedUncovered: UncoveredWordItem[] = [];
-  for (let i = 0; i < uncoveredCandidates.length; i++) {
-    const item = uncoveredCandidates[i];
-    const count = perRankCounts.get(item.tmwTier) ?? 0;
-    if (count < 25) {
-      perRankCounts.set(item.tmwTier, count + 1);
-      balancedUncovered.push(item);
-    }
-  }
+  wordList.sort((a, b) => b.occurrences - a.occurrences);
 
   const tierBreakdown: TierBreakdownItem[] = TMW_TIERS.map((tier, idx) => ({
     tier,
@@ -438,7 +431,7 @@ export function computeDeckCoverage(
       unrankedUnique,
       unrankedOccurrences,
     },
-    topUncoveredWords: balancedUncovered,
+    wordList,
     computedAt: new Date().toISOString(),
   };
 }
