@@ -260,6 +260,17 @@ function computeDeckCoverageWithIndex(index, deckId, words, targetTier) {
 
   uncoveredCandidates.sort((a, b) => b.occurrences - a.occurrences);
 
+  const perRankCounts = new Map();
+  const balancedUncovered = [];
+  for (let i = 0; i < uncoveredCandidates.length; i++) {
+    const item = uncoveredCandidates[i];
+    const count = perRankCounts.get(item.tmwTier) || 0;
+    if (count < 25) {
+      perRankCounts.set(item.tmwTier, count + 1);
+      balancedUncovered.push(item);
+    }
+  }
+
   const tierBreakdown = TMW_TIERS.map((tier, idx) => ({
     tier,
     tierIndex: idx,
@@ -291,7 +302,7 @@ function computeDeckCoverageWithIndex(index, deckId, words, targetTier) {
       unrankedUnique,
       unrankedOccurrences,
     },
-    topUncoveredWords: uncoveredCandidates.slice(0, 40),
+    topUncoveredWords: balancedUncovered,
     computedAt: new Date().toISOString(),
   };
 }

@@ -61,6 +61,7 @@ export function CoverageWorkspace() {
 
   const [selectedDeck, setSelectedDeck] = useState<JitenDeckSummary | null>(null);
   const [targetTier, setTargetTier] = useState<TmwTier>('Major');
+  const [selectedUncoveredRanks, setSelectedUncoveredRanks] = useState<string[]>([]);
   const [coverage, setCoverage] = useState<DeckCoverageResult | null>(null);
   const [coverageLoading, setCoverageLoading] = useState(false);
   const [coverageError, setCoverageError] = useState<string | null>(null);
@@ -109,6 +110,7 @@ export function CoverageWorkspace() {
     async function loadCoverage() {
       setCoverageLoading(true);
       setCoverageError(null);
+      setSelectedUncoveredRanks([]);
       try {
         const res = await fetch(
           `/api/jiten/deck/${deckId}/coverage?targetTier=${encodeURIComponent(targetTier)}`,
@@ -500,7 +502,8 @@ export function CoverageWorkspace() {
                               {item.weightedPct.toFixed(1)}%
                             </div>
                             <div className="text-[11px] font-mono tabular-nums text-slate-500">
-                              {item.uniqueCount.toLocaleString()}w
+                              {item.uniqueCount.toLocaleString()}{' '}
+                              {item.uniqueCount === 1 ? 'word' : 'words'}
                             </div>
                           </div>
                         );
@@ -510,7 +513,7 @@ export function CoverageWorkspace() {
 
                   {/* Top Uncovered Words Table */}
                   <div className="pt-5 border-t border-slate-200">
-                    <div className="flex items-baseline justify-between gap-4 mb-3">
+                    <div className="flex flex-wrap items-baseline justify-between gap-4 mb-3">
                       <h4 className="text-sm font-semibold text-slate-900">
                         Top Uncovered Words Above {coverage.targetTier}
                       </h4>
@@ -520,59 +523,127 @@ export function CoverageWorkspace() {
                       </span>
                     </div>
 
-                    {coverage.topUncoveredWords.length === 0 ? (
-                      <p className="text-xs text-slate-500 py-4">
-                        No uncovered words found for this target tier.
-                      </p>
-                    ) : (
-                      <div className="overflow-x-auto max-w-full">
-                        <table className="w-full text-left border-collapse table-fixed">
-                          <thead>
-                            <tr className="border-b border-slate-200 text-[11px] font-semibold text-slate-500">
-                              <th className="py-2 pr-4 w-44">Term</th>
-                              <th className="py-2 pr-4">Meaning</th>
-                              <th className="py-2 pr-4 w-36">TMW Rank</th>
-                              <th className="py-2 text-right w-24">Occurrences</th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-100 text-xs">
-                            {coverage.topUncoveredWords.slice(0, 14).map((w) => {
-                              const fullTerm =
-                                w.reading && w.reading !== w.display
-                                  ? `${w.display} (${w.reading})`
-                                  : w.display;
-                              return (
-                                <tr key={w.wordId} className="hover:bg-slate-50">
-                                  <td
-                                    className="py-2 pr-4 font-semibold text-slate-900 truncate"
-                                    title={fullTerm}
-                                  >
-                                    {w.display}
-                                    {w.reading && w.reading !== w.display && (
-                                      <span className="ml-1.5 font-normal text-slate-500">
-                                        ({w.reading})
-                                      </span>
-                                    )}
-                                  </td>
-                                  <td
-                                    className="py-2 pr-4 text-slate-600 truncate"
-                                    title={w.meaning || undefined}
-                                  >
-                                    {w.meaning || '—'}
-                                  </td>
-                                  <td className="py-2 pr-4 text-slate-600 truncate">
-                                    {w.tmwRankLabel}
-                                  </td>
-                                  <td className="py-2 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
-                                    {w.occurrences.toLocaleString()}
-                                  </td>
-                                </tr>
-                              );
-                            })}
-                          </tbody>
-                        </table>
+                    {coverage.topUncoveredWords.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5 mb-3">
+                        <button
+                          type="button"
+                          onClick={() => setSelectedUncoveredRanks([])}
+                          aria-pressed={selectedUncoveredRanks.length === 0}
+                          className={`px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                            selectedUncoveredRanks.length === 0
+                              ? 'bg-blue-50 border-blue-600 text-blue-700'
+                              : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                          }`}
+                        >
+                          All ranks
+                        </button>
+                        {[
+                          ...coverage.tierBreakdown
+                            .filter((_, idx) => idx > coverage.targetTierIndex)
+                            .map((t) => ({ name: t.tier as string, color: t.color })),
+                          { name: 'Unranked', color: '#64748b' },
+                        ]
+                          .filter((r) =>
+                            coverage.topUncoveredWords.some((w) => w.tmwTier === r.name),
+                          )
+                          .map((r) => {
+                            const active = selectedUncoveredRanks.includes(r.name);
+                            return (
+                              <button
+                                key={r.name}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() =>
+                                  setSelectedUncoveredRanks((prev) =>
+                                    prev.includes(r.name)
+                                      ? prev.filter((item) => item !== r.name)
+                                      : [...prev, r.name],
+                                  )
+                                }
+                                className={`inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                                  active
+                                    ? 'bg-blue-50 border-blue-600 text-blue-700'
+                                    : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+                                }`}
+                              >
+                                <span
+                                  className="w-2 h-2 rounded-xs shrink-0"
+                                  style={{ backgroundColor: r.color }}
+                                />
+                                <span>{r.name}</span>
+                              </button>
+                            );
+                          })}
                       </div>
                     )}
+
+                    {(() => {
+                      const filteredWords = (
+                        selectedUncoveredRanks.length === 0
+                          ? coverage.topUncoveredWords
+                          : coverage.topUncoveredWords.filter((w) =>
+                              selectedUncoveredRanks.includes(w.tmwTier),
+                            )
+                      ).slice(0, 25);
+
+                      if (filteredWords.length === 0) {
+                        return (
+                          <p className="text-xs text-slate-500 py-4">
+                            No uncovered words match the selected ranks.
+                          </p>
+                        );
+                      }
+
+                      return (
+                        <div className="overflow-x-auto max-w-full border border-slate-200 rounded-md">
+                          <table className="w-full text-left border-collapse table-fixed">
+                            <thead>
+                              <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                                <th className="py-2.5 pl-4 pr-3 w-48">Term</th>
+                                <th className="py-2.5 px-3">Meaning</th>
+                                <th className="py-2.5 px-3 w-36">TMW Rank</th>
+                                <th className="py-2.5 pl-3 pr-4 text-right w-28">Occurrences</th>
+                              </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100 text-xs">
+                              {filteredWords.map((w) => {
+                                const fullTerm =
+                                  w.reading && w.reading !== w.display
+                                    ? `${w.display} (${w.reading})`
+                                    : w.display;
+                                return (
+                                  <tr key={w.wordId} className="hover:bg-slate-50">
+                                    <td
+                                      className="py-2 pl-4 pr-3 font-semibold text-slate-900 truncate"
+                                      title={fullTerm}
+                                    >
+                                      {w.display}
+                                      {w.reading && w.reading !== w.display && (
+                                        <span className="ml-1.5 font-normal text-slate-500">
+                                          ({w.reading})
+                                        </span>
+                                      )}
+                                    </td>
+                                    <td
+                                      className="py-2 px-3 text-slate-600 truncate"
+                                      title={w.meaning || undefined}
+                                    >
+                                      {w.meaning || '—'}
+                                    </td>
+                                    <td className="py-2 px-3 text-slate-600 truncate">
+                                      {w.tmwRankLabel}
+                                    </td>
+                                    <td className="py-2 pl-3 pr-4 text-right font-mono tabular-nums font-semibold text-slate-900 whitespace-nowrap">
+                                      {w.occurrences.toLocaleString()}
+                                    </td>
+                                  </tr>
+                                );
+                              })}
+                            </tbody>
+                          </table>
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               ) : null}

@@ -236,13 +236,24 @@ function summarizeRawDeckWords(index, words) {
   }
 
   topWords.sort((a, b) => b.occurrences - a.occurrences);
+  const perTierCounts = new Map();
+  const balancedTopWords = [];
+  for (let i = 0; i < topWords.length; i++) {
+    const item = topWords[i];
+    const cnt = perTierCounts.get(item.tierIndex) || 0;
+    if (cnt < 25) {
+      perTierCounts.set(item.tierIndex, cnt + 1);
+      balancedTopWords.push(item);
+    }
+  }
 
   return {
+    v: 2,
     totalUniqueWords,
     totalOccurrences,
     tierUnique,
     tierOcc,
-    topWords: topWords.slice(0, 150),
+    topWords: balancedTopWords,
     savedAt: Date.now(),
   };
 }
@@ -290,7 +301,6 @@ function buildResultFromSummary(deckId, summary, targetTier) {
   const topUncoveredWords = (summary.topWords || [])
     .filter((w) => w.tierIndex === -1 || w.tierIndex > targetTierIndex)
     .sort((a, b) => b.occurrences - a.occurrences)
-    .slice(0, 30)
     .map((w) => ({
       wordId: w.wordId,
       display: w.display,
@@ -338,7 +348,11 @@ async function getDeckCoverage(deckId, targetTierOverride, forceRefresh = false)
 
   if (!forceRefresh) {
     const cachedSummary = await idbGet('decks', String(deckId));
-    if (cachedSummary && Date.now() - cachedSummary.savedAt < DECK_TTL_MS) {
+    if (
+      cachedSummary &&
+      cachedSummary.v === 2 &&
+      Date.now() - cachedSummary.savedAt < DECK_TTL_MS
+    ) {
       return buildResultFromSummary(deckId, cachedSummary, targetTier);
     }
   }

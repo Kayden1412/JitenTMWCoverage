@@ -394,6 +394,17 @@ export function computeDeckCoverage(
 
   uncoveredCandidates.sort((a, b) => b.occurrences - a.occurrences);
 
+  const perRankCounts = new Map<string, number>();
+  const balancedUncovered: UncoveredWordItem[] = [];
+  for (let i = 0; i < uncoveredCandidates.length; i++) {
+    const item = uncoveredCandidates[i];
+    const count = perRankCounts.get(item.tmwTier) ?? 0;
+    if (count < 25) {
+      perRankCounts.set(item.tmwTier, count + 1);
+      balancedUncovered.push(item);
+    }
+  }
+
   const tierBreakdown: TierBreakdownItem[] = TMW_TIERS.map((tier, idx) => ({
     tier,
     tierIndex: idx,
@@ -427,7 +438,7 @@ export function computeDeckCoverage(
       unrankedUnique,
       unrankedOccurrences,
     },
-    topUncoveredWords: uncoveredCandidates.slice(0, 60),
+    topUncoveredWords: balancedUncovered,
     computedAt: new Date().toISOString(),
   };
 }

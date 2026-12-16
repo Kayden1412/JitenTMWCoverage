@@ -49,6 +49,12 @@
     );
   }
 
+  function isSubPageRoute() {
+    return /^\/decks\/media\/(\d+)\/(vocabulary|kanji|stats)/.test(
+      window.location.pathname,
+    );
+  }
+
   function getDetailDeckId() {
     const match = window.location.pathname.match(/^\/decks\/media\/(\d+)/);
     return match ? Number(match[1]) : null;
@@ -91,8 +97,11 @@
   }
 
   function renderDetailWidget(container, deckId, coverage) {
+    const isSubPage = container.dataset.routeKind === 'subpage';
     container.innerHTML = '';
-    container.className = 'jiten-tmw-panel';
+    container.className = isSubPage
+      ? 'jiten-tmw-panel jiten-tmw-panel--subpage'
+      : 'jiten-tmw-panel';
     container.dataset.deckId = String(deckId);
 
     const header = document.createElement('div');
@@ -177,7 +186,7 @@
             <span class="jiten-tmw-swatch" style="background:${item.color}"></span>
             <span class="jiten-tmw-tier-name">${item.tier}</span>
           </div>
-          <div class="jiten-tmw-tier-stats">${formatPct(item.weightedPct)} · ${formatInt(item.uniqueCount)}w</div>
+          <div class="jiten-tmw-tier-stats">${formatPct(item.weightedPct)} · ${formatInt(item.uniqueCount)} ${item.uniqueCount === 1 ? 'word' : 'words'}</div>
         `;
         grid.appendChild(cell);
       }
@@ -185,55 +194,156 @@
     }
 
     if (coverage.topUncoveredWords && coverage.topUncoveredWords.length > 0) {
-      const visibleWords = coverage.topUncoveredWords.slice(0, 30);
+      const availableRanks = [];
+      for (let i = coverage.targetTierIndex + 1; i < TMW_TIERS.length; i++) {
+        availableRanks.push(TMW_TIERS[i]);
+      }
+      availableRanks.push('Unranked');
+
+      const tierColorMap = new Map(
+        coverage.tierBreakdown.map((t) => [t.tier, t.color]),
+      );
+      const selectedRanks = new Set();
+
       const toggleBtn = document.createElement('button');
       toggleBtn.type = 'button';
       toggleBtn.className = 'jiten-tmw-toggle-btn';
-      toggleBtn.textContent = `Show top uncovered words (${visibleWords.length})`;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'jiten-tmw-uncovered-wrap';
+      wrap.hidden = true;
+
+      const filterBar = document.createElement('div');
+      filterBar.className = 'jiten-tmw-rank-filters';
 
       const listWrap = document.createElement('div');
       listWrap.className = 'jiten-tmw-uncovered-list';
-      listWrap.hidden = true;
 
-      for (const word of visibleWords) {
-        const row = document.createElement('div');
-        row.className = 'jiten-tmw-uncovered-row';
-        const left = document.createElement('div');
-        left.className = 'jiten-tmw-uncovered-word';
-        const wordText = word.reading && word.reading !== word.display
-          ? `${word.display} (${word.reading})`
-          : word.display;
-        left.textContent = wordText;
-        left.title = wordText;
-
-        const mid = document.createElement('div');
-        mid.className = 'jiten-tmw-uncovered-meaning';
-        mid.textContent = word.meaning || '—';
-        if (word.meaning) mid.title = word.meaning;
-
-        const right = document.createElement('div');
-        right.className = 'jiten-tmw-uncovered-meta';
-        right.textContent = `${word.tmwTier} · ${formatInt(word.occurrences)}×`;
-        row.appendChild(left);
-        row.appendChild(mid);
-        row.appendChild(right);
-        listWrap.appendChild(row);
+      function getFilteredWords() {
+        const filtered =
+          selectedRanks.size === 0
+            ? coverage.topUncoveredWords
+            : coverage.topUncoveredWords.filter((w) => selectedRanks.has(w.tmwTier));
+        return filtered.slice(0, 30);
       }
 
+      function updateToggleText() {
+        const count = getFilteredWords().length;
+        toggleBtn.textContent = wrap.hidden
+          ? `Show top uncovered words (${count})`
+          : `Hide top uncovered words (${count})`;
+      }
+
+      function renderFilterBar() {
+        filterBar.innerHTML = '';
+
+        const allBtn = document.createElement('button');
+        allBtn.type = 'button';
+        allBtn.className = 'jiten-tmw-rank-filter-btn';
+        allBtn.setAttribute('aria-pressed', String(selectedRanks.size === 0));
+        allBtn.textContent = 'All ranks';
+        allBtn.addEventListener('click', () => {
+          selectedRanks.clear();
+          renderFilterBar();
+          renderWordRows();
+          updateToggleText();
+        });
+        filterBar.appendChild(allBtn);
+
+        for (const rankName of availableRanks) {
+          const hasAny = coverage.topUncoveredWords.some(
+            (w) => w.tmwTier === rankName,
+          );
+          if (!hasAny) continue;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'jiten-tmw-rank-filter-btn';
+          btn.setAttribute('aria-pressed', String(selectedRanks.has(rankName)));
+
+          const sw = document.createElement('span');
+          sw.className = 'jiten-tmw-swatch';
+          sw.style.backgroundColor = tierColorMap.get(rankName) || '#64748b';
+          btn.appendChild(sw);
+
+          const txt = document.createElement('span');
+          txt.textContent = rankName;
+          btn.appendChild(txt);
+
+          btn.addEventListener('click', () => {
+            if (selectedRanks.has(rankName)) {
+              selectedRanks.delete(rankName);
+            } else {
+              selectedRanks.add(rankName);
+            }
+            renderFilterBar();
+            renderWordRows();
+            updateToggleText();
+          });
+          filterBar.appendChild(btn);
+        }
+      }
+
+      function renderWordRows() {
+        listWrap.innerHTML = '';
+        const visibleWords = getFilteredWords();
+
+        if (visibleWords.length === 0) {
+          const empty = document.createElement('div');
+          empty.className = 'jiten-tmw-uncovered-empty';
+          empty.textContent = 'No uncovered words match the selected ranks.';
+          listWrap.appendChild(empty);
+          return;
+        }
+
+        for (const word of visibleWords) {
+          const row = document.createElement('div');
+          row.className = 'jiten-tmw-uncovered-row';
+          const left = document.createElement('div');
+          left.className = 'jiten-tmw-uncovered-word';
+          const wordText =
+            word.reading && word.reading !== word.display
+              ? `${word.display} (${word.reading})`
+              : word.display;
+          left.textContent = wordText;
+          left.title = wordText;
+
+          const mid = document.createElement('div');
+          mid.className = 'jiten-tmw-uncovered-meaning';
+          mid.textContent = word.meaning || '—';
+          if (word.meaning) mid.title = word.meaning;
+
+          const right = document.createElement('div');
+          right.className = 'jiten-tmw-uncovered-meta';
+          right.textContent = `${word.tmwTier} · ${formatInt(word.occurrences)}×`;
+          row.appendChild(left);
+          row.appendChild(mid);
+          row.appendChild(right);
+          listWrap.appendChild(row);
+        }
+      }
+
+      renderFilterBar();
+      renderWordRows();
+      updateToggleText();
+
       toggleBtn.addEventListener('click', () => {
-        listWrap.hidden = !listWrap.hidden;
-        toggleBtn.textContent = listWrap.hidden
-          ? `Show top uncovered words (${visibleWords.length})`
-          : 'Hide top uncovered words';
+        wrap.hidden = !wrap.hidden;
+        updateToggleText();
       });
 
+      wrap.appendChild(filterBar);
+      wrap.appendChild(listWrap);
       container.appendChild(toggleBtn);
-      container.appendChild(listWrap);
+      container.appendChild(wrap);
     }
   }
 
   async function loadDetailPanel(container, deckId, targetTierOverride, forceRefresh) {
-    container.className = 'jiten-tmw-panel jiten-tmw-panel--loading';
+    const isSubPage = container.dataset.routeKind === 'subpage';
+    container.className = isSubPage
+      ? 'jiten-tmw-panel jiten-tmw-panel--subpage jiten-tmw-panel--loading'
+      : 'jiten-tmw-panel jiten-tmw-panel--loading';
     container.innerHTML = `<div class="jiten-tmw-loading-row">Calculating TMW v2 coverage for deck #${deckId}...</div>`;
     try {
       const res = await sendMessage({
@@ -321,22 +431,43 @@
     const deckId = getDetailDeckId();
     if (!deckId) return;
 
-    const existing = document.querySelector(`.jiten-tmw-panel[data-deck-id="${deckId}"]`);
+    const subPage = isSubPageRoute();
+    const routeKind = subPage ? 'subpage' : 'detail';
+
+    const existing = document.querySelector(
+      `.jiten-tmw-panel[data-deck-id="${deckId}"][data-route-kind="${routeKind}"]`,
+    );
     if (existing) return;
 
     const stale = document.querySelector('.jiten-tmw-panel');
     if (stale) stale.remove();
 
-    const anchor =
-      document.querySelector('[data-stat="uniqueWords"]')?.closest('.p-card-content') ||
-      document.querySelector('.p-card-content') ||
-      document.querySelector('main');
-
-    if (!anchor) return;
-
     const container = document.createElement('div');
     container.dataset.deckId = String(deckId);
-    anchor.appendChild(container);
+    container.dataset.routeKind = routeKind;
+
+    if (subPage) {
+      const breadcrumb =
+        document.querySelector('.container nav.p-breadcrumb') ||
+        document.querySelector('nav.p-breadcrumb');
+      if (breadcrumb && breadcrumb.parentElement) {
+        breadcrumb.insertAdjacentElement('afterend', container);
+      } else {
+        const pageWrap =
+          document.querySelector('#app .container.max-w-6xl') ||
+          document.querySelector('.container.max-w-6xl') ||
+          document.querySelector('main');
+        if (!pageWrap) return;
+        pageWrap.prepend(container);
+      }
+    } else {
+      const anchor = document
+        .querySelector('[data-stat="uniqueWords"]')
+        ?.closest('.p-card-content');
+      if (!anchor) return;
+      anchor.appendChild(container);
+    }
+
     loadDetailPanel(container, deckId, currentSettings.targetTier, false);
   }
 

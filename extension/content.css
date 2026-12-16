@@ -22,6 +22,11 @@ html.dark .jiten-tmw-panel {
   color: #f1f5f9;
 }
 
+.jiten-tmw-panel--subpage {
+  margin-top: 0;
+  margin-bottom: 14px;
+}
+
 .jiten-tmw-panel-header {
   display: flex;
   align-items: center;
@@ -174,29 +179,87 @@ html.dark .jiten-tmw-select option {
   background: rgba(148, 163, 184, 0.14);
 }
 
+.jiten-tmw-uncovered-wrap {
+  margin-top: 10px;
+}
+
+.jiten-tmw-uncovered-wrap[hidden] {
+  display: none;
+}
+
+.jiten-tmw-rank-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.jiten-tmw-rank-filter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.3);
+  background: transparent;
+  color: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  opacity: 0.78;
+}
+
+.jiten-tmw-rank-filter-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+  opacity: 1;
+}
+
+.jiten-tmw-rank-filter-btn[aria-pressed='true'] {
+  background: rgba(37, 99, 235, 0.14);
+  border-color: #2563eb;
+  color: #1d4ed8;
+  opacity: 1;
+}
+
+html.dark-mode .jiten-tmw-rank-filter-btn[aria-pressed='true'],
+html.dark .jiten-tmw-rank-filter-btn[aria-pressed='true'] {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: #60a5fa;
+  color: #bfdbfe;
+}
+
 .jiten-tmw-uncovered-list {
-  margin-top: 8px;
   width: 100%;
   max-width: 100%;
   max-height: 280px;
   overflow-y: auto;
   overflow-x: hidden;
-  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  padding: 4px 12px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 6px;
+  box-sizing: border-box;
 }
 
-.jiten-tmw-uncovered-list[hidden] {
-  display: none;
+.jiten-tmw-uncovered-empty {
+  padding: 12px 6px;
+  font-size: 12px;
+  opacity: 0.75;
 }
 
 .jiten-tmw-uncovered-row {
   display: grid;
   grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.5fr) auto;
-  gap: 10px;
-  padding: 6px 4px 6px 0;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  gap: 12px;
+  padding: 7px 6px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
   font-size: 12px;
   align-items: center;
   min-width: 0;
+}
+
+.jiten-tmw-uncovered-row:last-child {
+  border-bottom: none;
 }
 
 .jiten-tmw-uncovered-word {
