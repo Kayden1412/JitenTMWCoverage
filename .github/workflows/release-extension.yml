@@ -1,0 +1,142 @@
+name: Package & Deploy Browser Extension
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'extension/**'
+      - '.github/workflows/release-extension.yml'
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'extension/**'
+      - '.github/workflows/release-extension.yml'
+  workflow_dispatch:
+    inputs:
+      create_release:
+        description: 'Create a GitHub Release with the packaged extension ZIP'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      zip_name: ${{ steps.meta.outputs.zip_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Validate manifest and extension scripts
+        id: meta
+        run: |
+          node -e "
+            const fs = require('fs');
+            const manifest = JSON.parse(fs.readFileSync('extension/manifest.json', 'utf8'));
+            if (manifest.manifest_version !== 3) {
+              throw new Error('Expected manifest_version 3');
+            }
+            if (!manifest.version) {
+              throw new Error('Missing manifest version');
+            }
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'version=' + manifest.version + '\n');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'zip_name=jiten-tmw-coverage-extension-v' + manifest.version + '.zip\n');
+          "
+          node --check extension/tmwf-parser.js
+          node --check extension/background.js
+          node --check extension/content.js
+          node --check extension/popup.js
+
+      - name: Package extension ZIP
+        run: |
+          mkdir -p dist-extension
+          (cd extension && zip -r "../dist-extension/${{ steps.meta.outputs.zip_name }}" .)
+          cp "dist-extension/${{ steps.meta.outputs.zip_name }}" dist-extension/jiten-tmw-coverage-extension.zip
+
+      - name: Upload extension artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: jiten-tmw-coverage-extension
+          path: dist-extension/*.zip
+          retention-days: 30
+
+  deploy-release:
+    needs: build-and-validate
+    if: >-
+      github.event_name != 'pull_request' &&
+      (startsWith(github.ref, 'refs/tags/v') ||
+       (github.event_name == 'workflow_dispatch' && inputs.create_release) ||
+       github.ref == 'refs/heads/main')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download packaged extension
+        uses: actions/download-artifact@v4
+        with:
+          name: jiten-tmw-coverage-extension
+          path: dist-extension
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || format('v{0}', needs.build-and-validate.outputs.version) }}
+          ZIP_NAME: ${{ needs.build-and-validate.outputs.zip_name }}
+        run: |
+          if gh release view "$TAG_NAME" >/dev/null 2>&1; then
+            gh release upload "$TAG_NAME" "dist-extension/$ZIP_NAME" "dist-extension/jiten-tmw-coverage-extension.zip" --clobber
+          else
+            gh release create "$TAG_NAME" \
+              "dist-extension/$ZIP_NAME" \
+              "dist-extension/jiten-tmw-coverage-extension.zip" \
+              --title "Jiten TMW v2 Coverage $TAG_NAME" \
+              --notes "Automated build of the Jiten TMW v2 (ocveg2.gz) Manifest V3 browser extension."
+          fi
+
+      - name: Optional Chrome Web Store publish
+        env:
+          CHROME_EXTENSION_ID: ${{ secrets.CHROME_EXTENSION_ID }}
+          CHROME_CLIENT_ID: ${{ secrets.CHROME_CLIENT_ID }}
+          CHROME_CLIENT_SECRET: ${{ secrets.CHROME_CLIENT_SECRET }}
+          CHROME_REFRESH_TOKEN: ${{ secrets.CHROME_REFRESH_TOKEN }}
+        run: |
+          if [ -n "$CHROME_EXTENSION_ID" ] && [ -n "$CHROME_CLIENT_ID" ] && [ -n "$CHROME_CLIENT_SECRET" ] && [ -n "$CHROME_REFRESH_TOKEN" ]; then
+            npx --yes chrome-webstore-upload-cli upload \
+              --source dist-extension/jiten-tmw-coverage-extension.zip \
+              --extension-id "$CHROME_EXTENSION_ID" \
+              --client-id "$CHROME_CLIENT_ID" \
+              --client-secret "$CHROME_CLIENT_SECRET" \
+              --refresh-token "$CHROME_REFRESH_TOKEN" \
+              --auto-publish
+          else
+            echo "Chrome Web Store secrets not configured; skipping Chrome Web Store publish."
+          fi
+
+      - name: Optional Firefox Add-ons (AMO) sign & deploy
+        env:
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [ -n "$AMO_JWT_ISSUER" ] && [ -n "$AMO_JWT_SECRET" ]; then
+            npx --yes web-ext sign \
+              --source-dir extension \
+              --artifacts-dir dist-extension \
+              --channel unlisted \
+              --api-key "$AMO_JWT_ISSUER" \
+              --api-secret "$AMO_JWT_SECRET"
+          else
+            echo "Firefox AMO secrets not configured; skipping Firefox signing."
+          fi

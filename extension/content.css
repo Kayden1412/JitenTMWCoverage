@@ -1,0 +1,245 @@
+.jiten-tmw-panel {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(248, 250, 252, 0.92);
+  color: #0f172a;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+html.dark-mode .jiten-tmw-panel,
+html.dark .jiten-tmw-panel {
+  border-color: rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.72);
+  color: #f1f5f9;
+}
+
+.jiten-tmw-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.jiten-tmw-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.jiten-tmw-title {
+  font-weight: 700;
+  font-size: 13px;
+}
+
+.jiten-tmw-subtitle {
+  font-size: 12px;
+  opacity: 0.72;
+  font-variant-numeric: tabular-nums;
+}
+
+.jiten-tmw-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.jiten-tmw-select-label {
+  font-size: 12px;
+  opacity: 0.78;
+}
+
+.jiten-tmw-select {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+html.dark-mode .jiten-tmw-select option,
+html.dark .jiten-tmw-select option {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.jiten-tmw-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.jiten-tmw-metric {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.jiten-tmw-metric-label {
+  font-size: 11px;
+  opacity: 0.72;
+}
+
+.jiten-tmw-metric-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.jiten-tmw-bar-track {
+  display: flex;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: rgba(148, 163, 184, 0.24);
+}
+
+.jiten-tmw-bar-seg {
+  height: 100%;
+  transition: width 180ms ease;
+}
+
+.jiten-tmw-bar-seg--beyond {
+  opacity: 0.28;
+}
+
+.jiten-tmw-tier-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 6px 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.jiten-tmw-tier-cell {
+  opacity: 0.65;
+}
+
+.jiten-tmw-tier-cell--active {
+  opacity: 1;
+}
+
+.jiten-tmw-tier-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.jiten-tmw-swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.jiten-tmw-tier-stats {
+  font-size: 11px;
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+  padding-left: 14px;
+}
+
+.jiten-tmw-toggle-btn {
+  margin-top: 10px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jiten-tmw-toggle-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+}
+
+.jiten-tmw-uncovered-list {
+  margin-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+}
+
+.jiten-tmw-uncovered-row {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.1fr) minmax(120px, 1.6fr) auto;
+  gap: 10px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 12px;
+  align-items: center;
+}
+
+.jiten-tmw-uncovered-word {
+  font-weight: 600;
+}
+
+.jiten-tmw-uncovered-meaning {
+  opacity: 0.78;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jiten-tmw-uncovered-meta {
+  font-size: 11px;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.jiten-tmw-card-box {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.2);
+  font-size: 12px;
+}
+
+.jiten-tmw-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.jiten-tmw-card-label {
+  font-weight: 700;
+}
+
+.jiten-tmw-card-nums {
+  font-size: 11px;
+  opacity: 0.85;
+  font-variant-numeric: tabular-nums;
+}
+
+.jiten-tmw-scan-btn {
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid rgba(100, 116, 139, 0.35);
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.jiten-tmw-loading-row,
+.jiten-tmw-error-row {
+  font-size: 12px;
+  opacity: 0.8;
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Jiten TMW Coverage Extension",
+  "description": "Manifest V3 browser extension and live analyzer to display TMW v2 (ocveg2.gz) vocabulary coverage on jiten.moe media pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

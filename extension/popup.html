@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Jiten TMW v2 Coverage</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="popup">
+      <header class="header">
+        <div>
+          <h1>Jiten TMW v2 Coverage</h1>
+          <p class="subtitle">ocveg2.gz frequency dictionary overlay</p>
+        </div>
+      </header>
+
+      <section class="section">
+        <div class="stat-row">
+          <span class="label">Dictionary</span>
+          <span id="dictStatus" class="value">Loading...</span>
+        </div>
+        <div class="stat-row">
+          <span class="label">Cached media decks</span>
+          <span id="cacheCount" class="value">—</span>
+        </div>
+      </section>
+
+      <section class="section">
+        <label class="field-label" for="targetTier">Target TMW Rank</label>
+        <select id="targetTier" class="select">
+          <option value="Student">Student (Tier 1)</option>
+          <option value="Trainee">Trainee (Up to Tier 2)</option>
+          <option value="Debut">Debut (Up to Tier 3)</option>
+          <option value="Major">Major (Up to Tier 4)</option>
+          <option value="Prima">Prima (Up to Tier 5)</option>
+          <option value="Divine">Divine (Up to Tier 6)</option>
+          <option value="Eternal">Eternal (Up to Tier 7)</option>
+          <option value="Immortal">Immortal (Up to Tier 8)</option>
+          <option value="Mythic">Mythic (All 9 Tiers)</option>
+        </select>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="autoScanCards" />
+          <span>Auto-scan visible cards on /decks/media</span>
+        </label>
+
+        <label class="checkbox-row">
+          <input type="checkbox" id="showTierBreakdown" />
+          <span>Show 9-tier breakdown on detail pages</span>
+        </label>
+      </section>
+
+      <section class="actions">
+        <button id="refreshDictBtn" class="btn btn-secondary" type="button">
+          Re-fetch ocveg2.gz
+        </button>
+        <button id="clearCacheBtn" class="btn btn-secondary" type="button">
+          Clear deck cache
+        </button>
+      </section>
+
+      <p id="feedback" class="feedback" role="status"></p>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

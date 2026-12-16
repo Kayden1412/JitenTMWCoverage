@@ -1,0 +1,52 @@
+{
+  "manifest_version": 3,
+  "name": "Jiten TMW v2 Coverage",
+  "version": "1.0.0",
+  "description": "Displays vocabulary coverage from TMW v2 (ocveg2.gz) directly on jiten.moe media catalog and detail pages.",
+  "permissions": [
+    "storage",
+    "unlimitedStorage"
+  ],
+  "host_permissions": [
+    "https://files.catbox.moe/*",
+    "https://api.jiten.moe/*",
+    "https://jiten.moe/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://jiten.moe/*"
+      ],
+      "js": [
+        "content.js"
+      ],
+      "css": [
+        "content.css"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Jiten TMW v2 Coverage",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "jiten-tmw-coverage@tmw.moe",
+      "strict_min_version": "121.0"
+    }
+  }
+}
